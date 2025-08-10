@@ -1,0 +1,402 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formulir Supervisi Pembelajaran Mendalam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <div class="container mx-auto p-4 max-w-4xl">
+    <h1 class="text-2xl font-bold text-center mb-6">Formulir Supervisi Pembelajaran Kelas (Pendekatan Pembelajaran Mendalam)</h1>
+    <form id="supervisiForm" class="bg-white p-6 rounded-lg shadow-md">
+      <!-- Bagian 1: Data Umum -->
+      <h2 class="text-xl font-semibold mb-4">Bagian 1: Data Umum Supervisi</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-sm font-medium">Nama Guru</label>
+          <input type="text" id="namaGuru" class="mt-1 block w-full p-2 border rounded" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Mata Pelajaran</label>
+          <input type="text" id="mataPelajaran" class="mt-1 block w-full p-2 border rounded" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Kelas/Semester</label>
+          <input type="text" id="kelasSemester" class="mt-1 block w-full p-2 border rounded" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Tanggal & Waktu Observasi</label>
+          <input type="text" id="tanggalWaktu" class="mt-1 block w-full p-2 border rounded" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Supervisor</label>
+          <input type="text" id="supervisor" class="mt-1 block w-full p-2 border rounded" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Tujuan Supervisi</label>
+          <input type="text" id="tujuanSupervisi" class="mt-1 block w-full p-2 border rounded" value="Mengevaluasi keselarasan pembelajaran dengan PM untuk meningkatkan mutu pembelajaran SMP" readonly>
+        </div>
+      </div>
+
+      <!-- Bagian 2: Observasi Persiapan Pembelajaran -->
+      <h2 class="text-xl font-semibold mb-4">Bagian 2: Observasi Persiapan Pembelajaran (RPP)</h2>
+      <table class="w-full border-collapse mb-4">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="border p-2">No</th>
+            <th class="border p-2">Indikator</th>
+            <th class="border p-2">Skor (1-4)</th>
+            <th class="border p-2">Catatan/Eviden</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border p-2">1</td>
+            <td class="border p-2">Keselarasan dengan Dimensi Profil Lulusan</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="persiapan1"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPersiapan1"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">2</td>
+            <td class="border p-2">Integrasi Prinsip PM</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="persiapan2"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPersiapan2"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">3</td>
+            <td class="border p-2">Pengalaman Belajar</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="persiapan3"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPersiapan3"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">4</td>
+            <td class="border p-2">Kerangka Pembelajaran</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="persiapan4"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPersiapan4"></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-sm mb-4">Subtotal Skor Persiapan: <span id="subtotalPersiapan">0</span>/16</p>
+
+      <!-- Bagian 3: Observasi Pelaksanaan Pembelajaran -->
+      <h2 class="text-xl font-semibold mb-4">Bagian 3: Observasi Pelaksanaan Pembelajaran</h2>
+      <table class="w-full border-collapse mb-4">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="border p-2">No</th>
+            <th class="border p-2">Indikator</th>
+            <th class="border p-2">Skor (1-4)</th>
+            <th class="border p-2">Catatan/Eviden</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border p-2">1</td>
+            <td class="border p-2">Pembukaan (Berkesadaran)</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan1"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan1"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">2</td>
+            <td class="border p-2">Inti Pembelajaran (Bermakna)</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan2"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan2"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">3</td>
+            <td class="border p-2">Pengalaman Belajar Siswa</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan3"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan3"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">4</td>
+            <td class="border p-2">Suasana Menggembirakan</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan4"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan4"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">5</td>
+            <td class="border p-2">Pemanfaatan Kerangka PM</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan5"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan5"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">6</td>
+            <td class="border p-2">Integrasi Dimensi Profil Lulusan</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="pelaksanaan6"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanPelaksanaan6"></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-sm mb-4">Subtotal Skor Pelaksanaan: <span id="subtotalPelaksanaan">0</span>/24</p>
+
+      <!-- Bagian 4: Observasi Asesmen dan Penutup -->
+      <h2 class="text-xl font-semibold mb-4">Bagian 4: Observasi Asesmen dan Penutup Pembelajaran</h2>
+      <table class="w-full border-collapse mb-4">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="border p-2">No</th>
+            <th class="border p-2">Indikator</th>
+            <th class="border p-2">Skor (1-4)</th>
+            <th class="border p-2">Catatan/Eviden</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border p-2">1</td>
+            <td class="border p-2">Asesmen Formatif</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="asesmen1"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanAsesmen1"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">2</td>
+            <td class="border p-2">Asesmen Sumatif/Otentik</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="asesmen2"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanAsesmen2"></textarea></td>
+          </tr>
+          <tr>
+            <td class="border p-2">3</td>
+            <td class="border p-2">Penutup Pembelajaran</td>
+            <td class="border p-2"><select class="p-1 border rounded" name="asesmen3"><option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+            <td class="border p-2"><textarea class="w-full p-2 border rounded" name="catatanAsesmen3"></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-sm mb-4">Subtotal Skor Asesmen: <span id="subtotalAsesmen">0</span>/12</p>
+
+      <!-- Bagian 5: Kesimpulan -->
+      <h2 class="text-xl font-semibold mb-4">Bagian 5: Kesimpulan, Kekuatan, Kelemahan, dan Rekomendasi</h2>
+      <p class="text-sm mb-2">Total Skor Keseluruhan: <span id="totalSkor">0</span>/52 (Persentase: <span id="persentase">0</span>%)</p>
+      <p class="text-sm mb-2">Kategori: <span id="kategori">-</span></p>
+      <div class="mb-4">
+        <label class="block text-sm font-medium">Kekuatan</label>
+        <textarea id="kekuatan" class="w-full p-2 border rounded" rows="3"></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium">Kelemahan</label>
+        <textarea id="kelemahan" class="w-full p-2 border rounded" rows="3"></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium">Rekomendasi & Tindak Lanjut</label>
+        <textarea id="rekomendasi" class="w-full p-2 border rounded" rows="3"></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium">Jadwal Tindak Lanjut</label>
+        <input type="text" id="jadwalTindakLanjut" class="w-full p-2 border rounded">
+      </div>
+
+      <!-- Tanda Tangan -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-sm font-medium">Tanda Tangan Supervisor</label>
+          <input type="text" id="ttdSupervisor" class="w-full p-2 border rounded">
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Tanda Tangan Guru</label>
+          <input type="text" id="ttdGuru" class="w-full p-2 border rounded">
+        </div>
+      </div>
+
+      <!-- Tombol -->
+      <div class="flex justify-end gap-4">
+        <button type="button" onclick="simpanData()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Simpan</button>
+        <button type="button" onclick="unduhPDF()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Unduh PDF</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Fungsi untuk menghitung skor dan kategori
+    function hitungSkor() {
+      let persiapan = 0, pelaksanaan = 0, asesmen = 0;
+      document.querySelectorAll('select[name^="persiapan"]').forEach(el => persiapan += parseInt(el.value) || 0);
+      document.querySelectorAll('select[name^="pelaksanaan"]').forEach(el => pelaksanaan += parseInt(el.value) || 0);
+      document.querySelectorAll('select[name^="asesmen"]').forEach(el => asesmen += parseInt(el.value) || 0);
+      const total = persiapan + pelaksanaan + asesmen;
+      const persentase = ((total / 52) * 100).toFixed(2);
+      let kategori = '-';
+      if (persentase >= 80) kategori = 'Sangat Baik (Lanjutkan & bagikan best practice)';
+      else if (persentase >= 60) kategori = 'Baik (Perbaiki minor)';
+      else if (persentase >= 40) kategori = 'Cukup (Pelatihan intensif)';
+      else if (persentase > 0) kategori = 'Kurang (Intervensi mendalam)';
+
+      document.getElementById('subtotalPersiapan').textContent = persiapan;
+      document.getElementById('subtotalPelaksanaan').textContent = pelaksanaan;
+      document.getElementById('subtotalAsesmen').textContent = asesmen;
+      document.getElementById('totalSkor').textContent = total;
+      document.getElementById('persentase').textContent = persentase;
+      document.getElementById('kategori').textContent = kategori;
+    }
+
+    // Simpan data ke localStorage
+    function simpanData() {
+      const data = {
+        namaGuru: document.getElementById('namaGuru').value,
+        mataPelajaran: document.getElementById('mataPelajaran').value,
+        kelasSemester: document.getElementById('kelasSemester').value,
+        tanggalWaktu: document.getElementById('tanggalWaktu').value,
+        supervisor: document.getElementById('supervisor').value,
+        tujuanSupervisi: document.getElementById('tujuanSupervisi').value,
+        persiapan: Array.from(document.querySelectorAll('select[name^="persiapan"]')).map(el => el.value),
+        catatanPersiapan: Array.from(document.querySelectorAll('textarea[name^="catatanPersiapan"]')).map(el => el.value),
+        pelaksanaan: Array.from(document.querySelectorAll('select[name^="pelaksanaan"]')).map(el => el.value),
+        catatanPelaksanaan: Array.from(document.querySelectorAll('textarea[name^="catatanPelaksanaan"]')).map(el => el.value),
+        asesmen: Array.from(document.querySelectorAll('select[name^="asesmen"]')).map(el => el.value),
+        catatanAsesmen: Array.from(document.querySelectorAll('textarea[name^="catatanAsesmen"]')).map(el => el.value),
+        kekuatan: document.getElementById('kekuatan').value,
+        kelemahan: document.getElementById('kelemahan').value,
+        rekomendasi: document.getElementById('rekomendasi').value,
+        jadwalTindakLanjut: document.getElementById('jadwalTindakLanjut').value,
+        ttdSupervisor: document.getElementById('ttdSupervisor').value,
+        ttdGuru: document.getElementById('ttdGuru').value
+      };
+      localStorage.setItem('supervisiData', JSON.stringify(data));
+      alert('Data disimpan di browser!');
+    }
+
+    // Unduh PDF
+    function unduhPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(12);
+      doc.text('Formulir Supervisi Pembelajaran Kelas (Pembelajaran Mendalam)', 20, 20);
+      doc.text(`Nama Guru: ${document.getElementById('namaGuru').value}`, 20, 30);
+      doc.text(`Mata Pelajaran: ${document.getElementById('mataPelajaran').value}`, 20, 40);
+      doc.text(`Kelas/Semester: ${document.getElementById('kelasSemester').value}`, 20, 50);
+      doc.text(`Tanggal & Waktu: ${document.getElementById('tanggalWaktu').value}`, 20, 60);
+      doc.text(`Supervisor: ${document.getElementById('supervisor').value}`, 20, 70);
+      doc.text(`Tujuan: ${document.getElementById('tujuanSupervisi').value}`, 20, 80);
+
+      doc.text('Bagian 2: Observasi Persiapan Pembelajaran', 20, 90);
+      let y = 100;
+      document.querySelectorAll('tr').forEach((row, i) => {
+        if (i < 4) {
+          const skor = row.querySelector('select').value;
+          const catatan = row.querySelector('textarea').value;
+          doc.text(`${i + 1}. Skor: ${skor}, Catatan: ${catatan}`, 20, y);
+          y += 10;
+        }
+      });
+      doc.text(`Subtotal Persiapan: ${document.getElementById('subtotalPersiapan').textContent}/16`, 20, y);
+      y += 10;
+
+      doc.text('Bagian 3: Observasi Pelaksanaan Pembelajaran', 20, y);
+      y += 10;
+      document.querySelectorAll('tr').forEach((row, i) => {
+        if (i >= 4 && i < 10) {
+          const skor = row.querySelector('select').value;
+          const catatan = row.querySelector('textarea').value;
+          doc.text(`${i - 3}. Skor: ${skor}, Catatan: ${catatan}`, 20, y);
+          y += 10;
+        }
+      });
+      doc.text(`Subtotal Pelaksanaan: ${document.getElementById('subtotalPelaksanaan').textContent}/24`, 20, y);
+      y += 10;
+
+      doc.text('Bagian 4: Observasi Asesmen dan Penutup', 20, y);
+      y += 10;
+      document.querySelectorAll('tr').forEach((row, i) => {
+        if (i >= 10) {
+          const skor = row.querySelector('select').value;
+          const catatan = row.querySelector('textarea').value;
+          doc.text(`${i - 9}. Skor: ${skor}, Catatan: ${catatan}`, 20, y);
+          y += 10;
+        }
+      });
+      doc.text(`Subtotal Asesmen: ${document.getElementById('subtotalAsesmen').textContent}/12`, 20, y);
+      y += 10;
+
+      doc.text(`Total Skor: ${document.getElementById('totalSkor').textContent}/52 (Persentase: ${document.getElementById('persentase').textContent}%)`, 20, y);
+      y += 10;
+      doc.text(`Kategori: ${document.getElementById('kategori').textContent}`, 20, y);
+      y += 10;
+      doc.text(`Kekuatan: ${document.getElementById('kekuatan').value}`, 20, y);
+      y += 10;
+      doc.text(`Kelemahan: ${document.getElementById('kelemahan').value}`, 20, y);
+      y += 10;
+      doc.text(`Rekomendasi: ${document.getElementById('rekomendasi').value}`, 20, y);
+      y += 10;
+      doc.text(`Jadwal Tindak Lanjut: ${document.getElementById('jadwalTindakLanjut').value}`, 20, y);
+      y += 10;
+      doc.text(`Tanda Tangan Supervisor: ${document.getElementById('ttdSupervisor').value}`, 20, y);
+      y += 10;
+      doc.text(`Tanda Tangan Guru: ${document.getElementById('ttdGuru').value}`, 20, y);
+
+      doc.save('supervisi_pembelajaran.pdf');
+    }
+
+    // Event listener untuk perhitungan skor otomatis
+    document.querySelectorAll('select').forEach(select => {
+      select.addEventListener('change', hitungSkor);
+    });
+
+    // Muat data dari localStorage jika ada
+    window.onload = function() {
+      const savedData = localStorage.getItem('supervisiData');
+      if (savedData) {
+        const data = JSON.parse(savedData);
+        document.getElementById('namaGuru').value = data.namaGuru || '';
+        document.getElementById('mataPelajaran').value = data.mataPelajaran || '';
+        document.getElementById('kelasSemester').value = data.kelasSemester || '';
+        document.getElementById('tanggalWaktu').value = data.tanggalWaktu || '';
+        document.getElementById('supervisor').value = data.supervisor || '';
+        document.getElementById('tujuanSupervisi').value = data.tujuanSupervisi || '';
+        document.querySelectorAll('select[name^="persiapan"]').forEach((el, i) => el.value = data.persiapan[i] || '0');
+        document.querySelectorAll('textarea[name^="catatanPersiapan"]').forEach((el, i) => el.value = data.catatanPersiapan[i] || '');
+        document.querySelectorAll('select[name^="pelaksanaan"]').forEach((el, i) => el.value = data.pelaksanaan[i] || '0');
+        document.querySelectorAll('textarea[name^="catatanPelaksanaan"]').forEach((el, i) => el.value = data.catatanPelaksanaan[i] || '');
+        document.querySelectorAll('select[name^="asesmen"]').forEach((el, i) => el.value = data.asesmen[i] || '0');
+        document.querySelectorAll('textarea[name^="catatanAsesmen"]').forEach((el, i) => el.value = data.catatanAsesmen[i] || '');
+        document.getElementById('kekuatan').value = data.kekuatan || '';
+        document.getElementById('kelemahan').value = data.kelemahan || '';
+        document.getElementById('rekomendasi').value = data.rekomendasi || '';
+        document.getElementById('jadwalTindakLanjut').value = data.jadwalTindakLanjut || '';
+        document.getElementById('ttdSupervisor').value = data.ttdSupervisor || '';
+        document.getElementById('ttdGuru').value = data.ttdGuru || '';
+        hitungSkor();
+      }
+    };
+  </script>
+</body>
+</html>
